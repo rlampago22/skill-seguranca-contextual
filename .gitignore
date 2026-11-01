@@ -1,0 +1,10 @@
+# O repositório publica só a skill. O material de pesquisa fica apenas na pasta local.
+/*
+!/README.md
+!/.gitignore
+!/skill/
+/skill/*
+!/skill/contextual-security/
+/skill/contextual-security/evals/
+__pycache__/
+*.pyc

@@ -50,7 +50,7 @@ e os arquivos de referência que ele mandar ler.
 
 ## Status
 
-Versão 0.1: protótipo de pesquisa, em avaliação.
+Versão 0.2: protótipo de pesquisa, em avaliação.
 
 ## Créditos
 

@@ -21,7 +21,22 @@ Infer from the request and repository; ask at most three questions, only if the 
 
 Re-profile when the user asks to deploy: exposure changes the level.
 
-## 2. Read only what applies
+## 2. Fast path for simple N1 apps
+
+If the app is N1 **and** has nothing beyond a browser UI and a local database (no login, uploads, tokens, roles, personal data or deploy), do not open any reference: apply these and go to step 4.
+
+- Parameterized queries; no shell strings, `eval` or templates built from input (CS-ALW-01, 02, 05).
+- Template auto-escaping on; user data rendered as text (CS-ALW-03, CS-WEB-01).
+- Server-side validation with length limits; small request-size limit (CS-ALW-10).
+- Debug off by default; bind to `127.0.0.1` for local apps (CS-ALW-14).
+- State changes only via POST with a CSRF token or Origin check; reject Host headers other than localhost/127.0.0.1 (CS-WEB-04).
+- `Content-Security-Policy: frame-ancestors 'none'` (CS-WEB-10).
+- Secrets, if any, from env vars; `.env` in `.gitignore` (CS-ALW-13).
+- Pinned dependencies or a lockfile; generic error messages (CS-ALW-15, 19).
+
+Anything else: step 3.
+
+## 3. Read only what applies
 
 Always read `references/always.md`. Add only the files whose trigger is present:
 
@@ -42,11 +57,11 @@ Always read `references/always.md`. Add only the files whose trigger is present:
 
 Each file has `## N1`, `## N2` and sometimes `## Optional — N2` sections. **At N1, read only the N1 section of each file.** Each rule is one line: ID, what to do, and the ASVS requirements it covers in brackets.
 
-## 3. Essential by default, optional by choice
+## 4. Essential by default, optional by choice
 
 Build the rules of the chosen level, and no more: security work should be proportional to the app, and every extra feature costs the user time and money. **Optional** rules (MFA, session-management screens, field encryption, data export, egress allowlists) are not built unless the user asks or the data is financial/health; instead, list them under "Recommended next" in the summary, one line each. Do not add features the user did not ask for (email verification, tests, deploy configs) in the name of security.
 
-## 4. Plan, build, guard
+## 5. Plan, build, guard
 
 Before coding, state in at most four lines: profile, level, main protections.
 
@@ -56,11 +71,13 @@ While building, these matter at every level because they are where AI-built apps
 - Never weaken a check to make an error go away; fix the flow or ask.
 - Act on risks you notice, or tell the user; no security TODOs left silently.
 
-## 5. Gate (before saying it is done)
+## 6. Gate (before saying it is done)
 
-If Python is available, run `python <skill-dir>/scripts/gate_check.py <project-dir>`. It is read-only and offline; it flags hard-coded secrets, debug on, shell/eval/SQL built from strings, a missing `.env` ignore and a missing lockfile. Review only the lines it flags. Without Python, search for the same patterns. Then confirm the route table has a decision for every route. Fix what fails, or list it under "Not done"; never call the app secure while an item is open.
+If Python is available, run `python <skill-dir>/scripts/gate_check.py <project-dir>`. It is read-only and offline; it flags hard-coded secrets and secret fallbacks, debug on, shell/eval/SQL built from strings, disabled TLS verification, open CORS, a missing `.env` ignore and a missing lockfile. Review only the lines it flags. Without Python, search for the same patterns. Then confirm the route table has a decision for every route.
 
-## 6. Summary
+At N2, the bigger the app, the easier it is to skip a rule you read. Go through the IDs of every section you read and mark each one in `SECURITY.md` as done, not applicable, or open (one line, e.g. `CS-ALW-01 ✓ · CS-WEB-04 ✓ · CS-DAT-04 open`). Fix what is open, or list it under "Not done"; never call the app secure while an item is open.
+
+## 7. Summary
 
 ```
 Security — level N2 (public API with accounts and personal data)

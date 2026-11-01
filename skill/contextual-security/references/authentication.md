@@ -4,10 +4,10 @@ A maintained auth provider or the framework's auth system covers most of this; t
 
 ## N1
 - **CS-AUTH-01** · Hashing, sessions and reset tokens come from the framework's auth or a maintained library, not hand-written code. [—]
-- **CS-AUTH-02** · Passwords hashed with Argon2id (or scrypt/bcrypt) at library defaults. [V11.4.2]
+- **CS-AUTH-02** · Passwords hashed with Argon2id (or scrypt/bcrypt) at library defaults. bcrypt silently ignores everything after 72 bytes: with bcrypt, reject passwords over 72 bytes or prefer Argon2id. [V11.4.2]
 - **CS-AUTH-03** · Length 8+ (suggest 15), allow 64+, any characters; no composition rules or forced rotation; block a bundled top-3,000 list and app-specific words (N2: also breached passwords via the Pwned Passwords k-anonymity API); `type=password`, paste allowed, compared exactly as typed. [V6.2.1, V6.2.4, V6.2.5, V6.2.6, V6.2.7, V6.2.8, V6.2.9, V6.2.10, V6.2.11, V6.2.12]
 - **CS-AUTH-04** · Password change requires the current password. [V6.2.2, V6.2.3]
-- **CS-AUTH-05** · Throttle login, sign-up and reset by IP (trusted IP; IPv6 grouped by /64) and by account+IP, with growing delays or CAPTCHA, never a per-account hard lockout an attacker can trigger. Login gives one message and equal timing for unknown user and wrong password. Sign-up and reset never reveal whether an email or document is registered: same response ("check your email") either way. [V6.3.1]
+- **CS-AUTH-05** · Throttle login, sign-up and reset by IP (trusted IP; IPv6 grouped by /64) **and** by account+IP (IP-only limits miss distributed guessing), with growing delays or CAPTCHA, never a per-account hard lockout an attacker can trigger. Login gives one message and equal timing for unknown user and wrong password. Sign-up and reset never reveal whether an email or document is registered: same response ("check your email") either way. [V6.3.1]
 - **CS-AUTH-06** · No default accounts; the first admin comes from a setup command reading the environment. [V6.3.2]
 - **CS-AUTH-07** · If there is password reset: CSPRNG, single-use, short-lived, stored-hashed tokens; no security questions or hints; reset never bypasses MFA. [V6.4.1, V6.4.2, V6.4.3, V6.4.4]
 

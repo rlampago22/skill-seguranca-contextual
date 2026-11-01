@@ -4,7 +4,7 @@ Usage: python gate_check.py <project-dir>
 
 Scans source files for common AI-built-app flaws (hard-coded secrets and secret fallbacks, debug on,
 shell/eval/SQL built from strings, unsafe deserialization, disabled TLS verification, open CORS,
-missing .env ignore, missing lockfile) and prints one line per finding
+cookies insecure by default, missing .env ignore, missing lockfile) and prints one line per finding
 (path:line [rule] text). It never modifies files and never uses the network.
 Findings are heuristics: review each flagged line instead of rereading the whole project.
 """
@@ -27,6 +27,7 @@ CHECKS = [
     ("CS-ALW-09 deserialize", re.compile(r"pickle\.loads?\(|yaml\.load\((?![^)]*SafeLoader)")),
     ("CS-SVC-04 tls-off", re.compile(r"rejectUnauthorized\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED|verify\s*=\s*False|sslmode=(disable|allow|prefer)\b|CERT_NONE|InsecureSkipVerify\s*:\s*true")),
     ("CS-API-05 cors-open", re.compile(r"""origin\s*:\s*(true|["']\*["'])|allow_origins\s*=\s*\[\s*["']\*["']|Access-Control-Allow-Origin["']?\s*[,:]\s*["']\*|CORS_ORIGIN[^\n]*["']\*["']""")),
+    ("CS-WEB-03 cookie-insecure", re.compile(r"""(?i)(\bsecure\s*[=:]\s*(False|false|0)\b)|(SESSION_COOKIE_SECURE\s*=\s*False)|(\w*SECURE\w*["']?\s*\)?\s*(,|\|\||\?\?|\bor\b)\s*["']?(false|0|no)\b)|(^\s*\w*SECURE\w*\s*=\s*(false|0|no)\s*$)""")),
     ("CS-ALW-13 secret-fallback", re.compile(r"""(?i)(process\.env\.\w*(secret|key|token|pass)\w*\s*(\|\||\?\?)\s*["'][^"']+["'])|((os\.environ\.get|os\.getenv|getenv)\(\s*["']\w*(secret|key|token|pass)\w*["']\s*,\s*["'][^"']+["'])""")),
 ]
 PLACEHOLDER = re.compile(r"(?i)change[-_ ]?me|example|placeholder|your[-_ ]|<[^>]+>|\$\{|process\.env|os\.environ|getenv|xxx")
@@ -34,7 +35,13 @@ IDENTIFIER_VALUE = re.compile(r"""[:=]\s*["'][a-z_]+["']""")  # e.g. "missing_to
 CONSTANT_INTERPOLATION = re.compile(r"\$\{([^}]*)\}")
 
 
+def is_example(path):
+    return path.name.endswith(".example") or path.name.startswith(".env.")
+
+
 def is_noise(rule, line, path):
+    if is_example(path) and "secret" in rule:
+        return True  # example files hold placeholders; only insecure defaults matter there
     if rule.endswith("secret-fallback"):
         # Settings like TOKEN_EXPIRE_MINUTES or KEY_ALGORITHM mention "token"/"key" but are not secrets.
         return "test" in path.name.lower() or bool(re.search(r"(?i)expire|minutes|seconds|ttl|lifetime|length|algorithm|_url\b|_name\b", line))
@@ -51,9 +58,7 @@ def scan(root):
     for path in root.rglob("*"):
         if path.is_dir() or any(p in SKIP_DIRS for p in path.parts):
             continue
-        if path.suffix not in SOURCE_EXT and path.name not in {".env"}:
-            continue
-        if path.name.endswith(".example") or ".env.example" in path.name:
+        if path.suffix not in SOURCE_EXT and path.name != ".env" and not is_example(path):
             continue
         try:
             lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
